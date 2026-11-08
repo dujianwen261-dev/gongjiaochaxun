@@ -1,0 +1,13 @@
+#忽略 build/、.idea/ 等生成物，避免提交编译垃圾
+build/
+build-*/
+cmake-build-*/
+.idea/
+.vscode/
+*.log
+
+# 发布包属于编译产物：exe 体积大、web/ 是源码副本，都不入库
+release/
+
+# 实验报告含姓名、学号等个人信息，不随公开仓库发布
+docs/*.docx

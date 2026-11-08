@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<!--
+  城市公交查询系统 · 前端页面
+  页面结构：左侧侧边栏（品牌 / 查询表单 / 结果列表）+ 右侧 Canvas 线网地图 + 系统原理弹窗
+  样式位于 style.css，交互逻辑位于 app.js
+  Canvas 画路线
+-->
+<html lang="zh-CN">
+<head>
+  <!-- 字符编码：UTF-8，保证中文正常显示 -->
+  <meta charset="UTF-8">
+  <!-- 视口设置：适配移动端宽度 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- 移动端浏览器地址栏主题色（深色背景） -->
+  <meta name="theme-color" content="#060b14">
+  <!-- 浏览器标签页标题 -->
+  <title>城市公交查询系统 · 换乘路线规划</title>
+  <!-- 站点图标 -->
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <!-- 外部样式表 -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- 应用整体容器：左侧侧边栏 + 右侧地图 -->
+  <div class="app">
+    <!-- ========== 侧边栏：品牌、查询表单、结果列表 ========== -->
+    <aside class="sidebar">
+      <!-- 品牌区：Logo + 标题 + 系统原理按钮 -->
+      <header class="brand">
+        <!-- Logo 图标（纯装饰，aria-hidden 对读屏软件隐藏） -->
+        <div class="brand-mark" aria-hidden="true">
+          <!-- 公交车 + 站点节点的矢量图标 -->
+          <svg viewBox="0 0 48 48" fill="none">
+            <rect x="2" y="2" width="44" height="44" rx="13" fill="#0B1729" stroke="#22405C"/>
+            <path d="M10 31C15 31 16 17 24 17C32 17 33 31 38 31" stroke="#2DD4BF" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M10 17H38" stroke="#38BDF8" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="1 6"/>
+            <circle cx="10" cy="17" r="3.2" fill="#0B1729" stroke="#38BDF8" stroke-width="2"/>
+            <circle cx="24" cy="17" r="3.2" fill="#0B1729" stroke="#FBBF24" stroke-width="2"/>
+            <circle cx="38" cy="17" r="3.2" fill="#0B1729" stroke="#38BDF8" stroke-width="2"/>
+            <circle cx="10" cy="31" r="3.2" fill="#0B1729" stroke="#2DD4BF" stroke-width="2"/>
+            <circle cx="38" cy="31" r="3.2" fill="#0B1729" stroke="#2DD4BF" stroke-width="2"/>
+          </svg>
+        </div>
+        <!-- 标题与副标题 -->
+        <div class="brand-copy">
+          <h1>城市公交 · 换乘查询</h1>
+          <p>CITY BUS ROUTER <span>·</span> 数据结构课程设计</p>
+        </div>
+        <!-- 打开系统原理弹窗（对应下方 #aboutModal） -->
+        <button class="icon-btn" id="aboutBtn" type="button" title="查看系统原理" aria-label="查看系统原理">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M12 10.5V17M12 7.2V7.4" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </header>
+
+      <!-- ========== 查询表单卡片 ========== -->
+      <section class="search-card">
+        <!-- 卡片标题 + 在线状态标记 -->
+        <div class="card-heading">
+          <span>规划你的行程</span>
+          <span class="live-tag"><i></i>LIVE</span>
+        </div>
+
+        <!-- 起点 / 终点输入区 -->
+        <div class="route-form">
+          <!-- 起点字段：active 表示在地图上点击站点时填入这里 -->
+          <div class="field active" id="fieldFrom">
+            <div class="field-label"><span class="field-dot from"></span>起点 <em>FROM</em></div>
+            <div class="input-shell">
+              <input id="fromInput" type="text" placeholder="搜索站点，或点击地图" autocomplete="off" spellcheck="false" aria-label="起点">
+              <button class="clear-input" type="button" data-clear="from" title="清空起点" aria-label="清空起点">×</button>
+            </div>
+            <!-- 起点候选项下拉框（输入时由 app.js 动态填充） -->
+            <div class="dropdown" id="fromDropdown" role="listbox" aria-label="起点候选"></div>
+          </div>
+
+          <!-- 终点字段 -->
+          <div class="field" id="fieldTo">
+            <div class="field-label"><span class="field-dot to"></span>终点 <em>TO</em></div>
+            <div class="input-shell">
+              <input id="toInput" type="text" placeholder="搜索站点，或点击地图" autocomplete="off" spellcheck="false" aria-label="终点">
+              <button class="clear-input" type="button" data-clear="to" title="清空终点" aria-label="清空终点">×</button>
+            </div>
+            <div class="dropdown" id="toDropdown" role="listbox" aria-label="终点候选"></div>
+          </div>
+
+          <!-- 一键互换起点与终点 -->
+          <button class="swap-btn" id="swapBtn" type="button" title="交换起点和终点" aria-label="交换起点和终点">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M7 4L4 7L7 10M4 7H16"/>
+              <path d="M17 14L20 17L17 20M20 17H8"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- 操作按钮组 -->
+        <div class="form-actions">
+          <!-- 主按钮：发起查询，同时对比最快 / 最少换乘 / 综合最优三套方案 -->
+          <button class="primary-btn" id="queryBtn" type="button">
+            <span class="btn-label">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="6.5"/><path d="M16 16L20 20"/>
+              </svg>
+              查询最优路线
+            </span>
+            <!-- 查询中的加载动画 -->
+            <span class="btn-spinner" aria-hidden="true"></span>
+          </button>
+          <!-- 次按钮：随机换一组示例起终点 -->
+          <button class="ghost-btn" id="demoBtn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 11A8 8 0 1 0 18 17"/><path d="M20 4V11H13"/>
+            </svg>
+            换个例子
+          </button>
+        </div>
+        <!-- 表单底部提示文案 -->
+        <p class="form-tip" id="formTip">点击地图站点填入高亮字段 · 自动对比三套方案</p>
+      </section>
+
+      <!-- ========== 查询结果区：初始为骨架屏，查询后由 app.js 渲染方案卡片 ========== -->
+      <section class="results" id="results" aria-live="polite">
+        <!-- 加载中的骨架屏占位 -->
+        <div class="skeleton-wrap">
+          <div class="skeleton skeleton-card"></div>
+          <div class="skeleton skeleton-line"></div>
+          <div class="skeleton skeleton-line short"></div>
+        </div>
+      </section>
+
+      <!-- 底部统计：站点数、线路数、候车时间（数值由接口数据填充） -->
+      <footer class="sidebar-foot">
+        <span><b id="statStations">—</b> 站点</span>
+        <span class="foot-sep"></span>
+        <span><b id="statLines">—</b> 线路</span>
+        <span class="foot-sep"></span>
+        <span>候车 <b id="statWait">4</b> 分钟/次</span>
+      </footer>
+    </aside>
+
+    <!-- ========== 右侧地图区：Canvas 绘制全城线网 ========== -->
+    <main class="map-shell" id="mapShell">
+      <!-- 线网画布：支持滚轮缩放、拖拽平移、点击选站 -->
+      <canvas id="mapCanvas"></canvas>
+
+      <!-- 地图顶部：状态徽章 + 视图控制按钮 -->
+      <div class="map-top">
+        <div class="map-badge">
+          <span class="pulse-dot"></span>
+          <span>全城线网</span>
+          <span class="badge-sep">/</span>
+          <span class="badge-muted">Dijkstra 实时换乘</span>
+        </div>
+        <!-- 视图控制：data-map 属性由 app.js 统一监听 -->
+        <div class="map-controls">
+          <!-- 放大 -->
+          <button type="button" data-map="zoom-in" title="放大" aria-label="放大">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5V19M5 12H19"/></svg>
+          </button>
+          <button type="button" data-map="zoom-out" title="缩小" aria-label="缩小">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12H19"/></svg>
+          </button>
+          <button type="button" data-map="fit" title="显示全城" aria-label="显示全城">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 4H4V9M15 4H20V9M9 20H4V15M15 20H20V15"/>
+            </svg>
+          </button>
+          <button type="button" class="text-btn on" data-map="labels" title="显示/隐藏站名" aria-label="显示或隐藏站名">Aa</button>
+        </div>
+      </div>
+
+      <!-- 地图操作提示 -->
+      <div class="map-hint" id="mapHint">滚轮缩放 · 拖拽平移 · 点击站点填入高亮字段</div>
+
+      <!-- 线网数据加载遮罩 -->
+      <div class="map-loading" id="mapLoading">
+        <span class="loader"></span>
+        <span>正在加载城市线网…</span>
+      </div>
+
+      <!-- 图例：各线路颜色说明，由 app.js 生成 -->
+      <div class="map-legend-wrap">
+        <div class="map-legend" id="mapLegend"></div>
+      </div>
+
+      <!-- 站点悬停提示框 -->
+      <div class="station-tooltip" id="stationTooltip" role="status"></div>
+      <!-- 轻提示条：操作反馈 -->
+      <div class="toast" id="toast" role="alert"></div>
+      <div class="map-footer-note">虚构路网 · 100 站 / 17 线</div>
+    </main>
+  </div>
+
+  <!-- ========== 系统原理弹窗（默认 hidden，点击 #aboutBtn 打开） ========== -->
+  <div class="modal-backdrop" id="aboutModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
+      <!-- 弹窗标题栏 + 关闭按钮 -->
+      <header class="modal-head">
+        <div>
+          <h2 id="aboutTitle">系统原理速览</h2>
+          <p></p>
+        </div>
+        <button class="icon-btn" id="closeAbout" type="button" aria-label="关闭">×</button>
+      </header>
+      <!-- 弹窗正文：三部分原理说明 -->
+      <div class="modal-body">
+        <!-- 01 状态设计：把"线路"也纳入状态，才能统计换乘 -->
+        <h3><span>01</span>把“人”放在哪条线上</h3>
+        <p>普通最短路只把<strong>站点</strong>当节点，无法知道乘客当前坐的是哪条线，也就无法统计换乘。系统把状态扩展成：</p>
+        <div class="formula">状态 = ( 线路编号 , 该站在线路中的位置 )</div>
+        <p>同一个站点如果被 3 条线路经过，就会拆成 3 个状态；状态之间只有两种边：<b>同线坐一站</b>（行驶时间）和<b>同站换线</b>（换乘代价）。之后在这张“线路分层图”上跑 Dijkstra。</p>
+
+        <!-- 02 三种查询模式：代价函数的差异 -->
+        <h3><span>02</span>三种查询模式</h3>
+        <div class="mode-explain">
+          <div><i style="background:#38BDF8"></i><b>最快</b><span>行驶时间 + 4 分钟/次候车，只追求最快到达。</span></div>
+          <div><i style="background:#34D399"></i><b>最少换乘</b><span>先比换乘次数，再比总时间；用大常数把换乘次数放在高位。</span></div>
+          <div><i style="background:#FBBF24"></i><b>综合最优</b><span>候车时间之外，再给每次换乘加 4 分钟“折腾成本”。</span></div>
+        </div>
+
+        <!-- 03 用到的数据结构与算法基础 -->
+        <h3><span>03</span>用到的数据结构</h3>
+        <ul class="ds-list">
+          <li><b>顺序表 vector</b><span>站点表、线路站序、每条线的相邻边权</span></li>
+          <li><b>邻接表</b><span>站点 → 经过它的线路，站点 → 由它拆出的状态</span></li>
+          <li><b>小顶堆 priority_queue</b><span>Dijkstra 每次取出当前代价最小的状态</span></li>
+          <li><b>parent 数组</b><span>记录前驱状态，反向回溯出完整乘车路径</span></li>
+        </ul>
+
+        <!-- 技术栈说明 -->
+        <div class="tech-line">C++17 <span>·</span> cpp-httplib <span>·</span> Canvas <span>·</span> 原生 JS <span>·</span> CMake / CLion</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 页面交互逻辑：线网绘制、查询请求、结果渲染 -->
+  <script src="app.js"></script>
+</body>
+</html>

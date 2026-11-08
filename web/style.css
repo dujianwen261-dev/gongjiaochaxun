@@ -1,0 +1,2056 @@
+/*
+ * 城市公交查询系统 · 全局样式表
+ * 组织顺序：设计变量 → 基础重置 → 左侧侧边栏（品牌 / 查询表单 / 结果列表）→ 右侧地图 → 原理弹窗 → 动画与响应式
+ * 视觉基调：深色科技风；除 --sidebar-w 外尺寸均为固定像素，与 app.js 的 Canvas 绘制保持一致
+ */
+
+/* 设计变量：颜色与关键尺寸集中定义，换肤只需改这里 */
+:root {
+  --bg: #060b14;
+  --panel: #0a1524;
+  --panel-soft: #0d1a2c;
+  --card: rgba(13, 25, 43, 0.82);
+  --line: rgba(148, 163, 184, 0.14);
+  --line-strong: rgba(148, 163, 184, 0.24);
+  --text: #e9f0fa;
+  --muted: #90a3bd;
+  --faint: #61748e;
+  --accent: #2dd4bf;
+  --accent-2: #38bdf8;
+  --accent-soft: rgba(45, 212, 191, 0.1);
+  --green: #34d399;
+  --coral: #fb7185;
+  --amber: #fbbf24;
+  --sidebar-w: 430px;
+}
+
+/* 统一盒模型：宽度包含 padding 与 border，便于精确控制布局 */
+* {
+  box-sizing: border-box;
+}
+
+/* 根元素铺满视口高度，供 .app 的百分比高度生效 */
+html,
+body {
+  height: 100%;
+}
+
+/* 页面基础排版：深色底、隐藏全局滚动条（整页一屏式布局）、中英文兼容字体栈 */
+body {
+  margin: 0;
+  overflow: hidden;
+  color: var(--text);
+  background: var(--bg);
+  font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+  font-size: 13px;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* 表单控件继承页面字体，避免浏览器默认字体不一致 */
+button,
+input {
+  font: inherit;
+}
+
+/* 按钮继承文字颜色，并统一显示手型光标 */
+button {
+  color: inherit;
+  cursor: pointer;
+}
+
+/* 内联 SVG 改为块级，消除行内元素底部的基线空隙 */
+svg {
+  display: block;
+}
+
+/* 应用骨架：左侧固定宽度侧边栏 + 右侧自适应地图，占满视口 */
+.app {
+  display: grid;
+  grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+  height: 100vh;
+  height: 100dvh;
+}
+
+/* ------------------------------------------------------------------ */
+/* 左侧控制台                                                          */
+/* ------------------------------------------------------------------ */
+
+/* 侧边栏：纵向弹性布局——顶部品牌与表单，中间结果区独立滚动，底部统计固定 */
+.sidebar {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid rgba(148, 163, 184, 0.12);
+  background:
+    radial-gradient(500px 260px at 0% 0%, rgba(45, 212, 191, 0.08), transparent 65%),
+    linear-gradient(180deg, rgba(11, 22, 38, 0.98), rgba(7, 14, 26, 0.99));
+  box-shadow: 24px 0 70px rgba(0, 0, 0, 0.28);
+}
+
+/* 品牌区：Logo + 标题 + 原理按钮，横向排列并垂直居中 */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 20px 15px;
+}
+
+/* Logo：固定尺寸不伸缩，带青色投影光晕 */
+.brand-mark {
+  flex: 0 0 auto;
+  width: 45px;
+  height: 45px;
+  filter: drop-shadow(0 7px 18px rgba(45, 212, 191, 0.12));
+}
+
+/* 标题容器：min-width:0 使子元素在空间不足时可以收缩省略 */
+.brand-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+/* 主标题 */
+.brand-copy h1 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+}
+
+/* 副标题：极小字号 + 宽字距，营造英文标签式排版 */
+.brand-copy p {
+  margin: 5px 0 0;
+  color: var(--faint);
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: 0.17em;
+  white-space: nowrap;
+}
+
+/* 副标题中的分隔符，进一步降低对比度 */
+.brand-copy p span {
+  color: rgba(148, 163, 184, 0.45);
+}
+
+/* 方形图标按钮（原理说明、关闭弹窗复用） */
+.icon-btn {
+  display: grid;
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--muted);
+  background: rgba(148, 163, 184, 0.04);
+  transition: 0.18s ease;
+}
+
+/* 图标按钮内的 SVG 尺寸 */
+.icon-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* 悬停：文字提亮、边框加重 */
+.icon-btn:hover {
+  color: var(--text);
+  border-color: var(--line-strong);
+  background: rgba(148, 163, 184, 0.1);
+}
+
+/* 查询卡片：半透明渐变面板 + 圆角 + 投影，形成浮起的层次感 */
+.search-card {
+  position: relative;
+  margin: 2px 16px 0;
+  padding: 15px 15px 13px;
+  border: 1px solid rgba(148, 163, 184, 0.13);
+  border-radius: 17px;
+  background:
+    linear-gradient(160deg, rgba(21, 39, 61, 0.62), rgba(10, 20, 35, 0.68));
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+}
+
+/* 卡片标题行：左侧标题、右侧 LIVE 标记，两端对齐 */
+.card-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  color: #d7e3f2;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* LIVE 在线标记 */
+.live-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #67e8c7;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+}
+
+/* LIVE 前的呼吸小圆点，闪烁动画表示数据在线 */
+.live-tag i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 9px var(--accent);
+  animation: blink 2.2s infinite;
+}
+
+/* 起终点输入区：纵向排列起点与终点两个字段 */
+.route-form {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* 单个字段（起点 / 终点）：右侧预留 52px 放置清空按钮与交换按钮 */
+.field {
+  position: relative;
+  padding: 9px 52px 9px 12px;
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  border-radius: 12px;
+  background: rgba(5, 12, 23, 0.52);
+  transition: border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+}
+
+/* 高亮字段：地图点选站点时填入这里，青色描边 + 外发光提示 */
+.field.active {
+  border-color: rgba(45, 212, 191, 0.46);
+  background: rgba(9, 25, 36, 0.72);
+  box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.055);
+}
+
+/* 字段标签行：状态圆点 + 中文名 + 英文缩写 */
+.field-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 3px;
+  color: var(--faint);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+/* FROM / TO 英文缩写，靠右对齐 */
+.field-label em {
+  margin-left: auto;
+  color: rgba(97, 116, 142, 0.6);
+  font-size: 7px;
+  font-style: normal;
+  letter-spacing: 0.14em;
+}
+
+/* 标签前的状态圆点 */
+.field-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+/* 起点：绿色圆点 + 发光 */
+.field-dot.from {
+  background: var(--green);
+  box-shadow: 0 0 7px rgba(52, 211, 153, 0.8);
+}
+
+/* 终点：珊瑚红圆点 + 发光 */
+.field-dot.to {
+  background: var(--coral);
+  box-shadow: 0 0 7px rgba(251, 113, 133, 0.8);
+}
+
+/* 输入框：去掉边框与默认焦点轮廓，完全融入 field 容器 */
+.input-shell input {
+  width: 100%;
+  height: 23px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  color: var(--text);
+  background: transparent;
+  font-size: 14px;
+  font-weight: 550;
+  letter-spacing: 0.01em;
+}
+
+/* 占位文字：低对比度灰蓝色 */
+.input-shell input::placeholder {
+  color: #4e6179;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+/* 已填写内容时文字更亮，强调该字段已有值 */
+.field.has-value .input-shell input {
+  color: #f1f7ff;
+}
+
+/* 清空按钮：默认隐藏，仅在字段有值时显示 */
+.clear-input {
+  position: absolute;
+  top: 27px;
+  right: 43px;
+  display: grid;
+  width: 19px;
+  height: 19px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: #8196b0;
+  background: rgba(148, 163, 184, 0.1);
+  font-size: 14px;
+  line-height: 1;
+  opacity: 0;
+  pointer-events: none;
+  transition: 0.15s ease;
+}
+
+/* 有值时才让清空按钮可见且可点击 */
+.field.has-value .clear-input {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* 清空按钮悬停反馈 */
+.clear-input:hover {
+  color: #fff;
+  background: rgba(148, 163, 184, 0.2);
+}
+
+/* 交换起终点按钮：绝对定位在两字段右侧、垂直居中的圆形按钮 */
+.swap-btn {
+  position: absolute;
+  z-index: 4;
+  top: 50%;
+  right: 11px;
+  display: grid;
+  width: 27px;
+  height: 27px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 50%;
+  color: #9fb3cb;
+  background: #0d1c2f;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.35);
+  transform: translateY(-50%);
+  transition: 0.18s ease;
+}
+
+/* 交换图标尺寸 */
+.swap-btn svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* 悬停时旋转 180°，强化“互换”的语义 */
+.swap-btn:hover {
+  color: var(--accent);
+  border-color: rgba(45, 212, 191, 0.45);
+  background: #10263a;
+  transform: translateY(-50%) rotate(180deg);
+}
+
+/* 操作按钮行：主按钮自适应宽度，次按钮固定宽度 */
+.form-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 11px;
+}
+
+/* 两个按钮的公共尺寸、圆角与过渡 */
+.primary-btn,
+.ghost-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 42px;
+  border-radius: 11px;
+  font-size: 12px;
+  font-weight: 600;
+  transition: 0.18s ease;
+}
+
+/* 主按钮“查询最优路线”：青蓝渐变 + 顶部高光，视觉权重最高 */
+.primary-btn {
+  position: relative;
+  flex: 1;
+  gap: 7px;
+  border: 1px solid rgba(80, 235, 213, 0.35);
+  color: #041b1b;
+  background: linear-gradient(135deg, #5eead4 0%, #2dd4bf 42%, #38bdf8 100%);
+  box-shadow: 0 8px 24px rgba(45, 212, 191, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+/* 悬停：整体提亮并上浮 1px */
+.primary-btn:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+  box-shadow: 0 12px 30px rgba(45, 212, 191, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+/* 按下：取消上浮，形成按压反馈 */
+.primary-btn:active {
+  transform: translateY(0);
+}
+
+/* 查询进行中禁用：降低透明度并禁止位移 */
+.primary-btn:disabled {
+  cursor: default;
+  opacity: 0.7;
+  transform: none;
+}
+
+/* 按钮内的图标 + 文字组合 */
+.btn-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+/* 按钮内图标尺寸 */
+.btn-label svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* 加载转圈：默认 display:none，由 .loading 状态开启 */
+.btn-spinner {
+  display: none;
+  width: 13px;
+  height: 13px;
+  border: 2px solid rgba(3, 24, 25, 0.25);
+  border-top-color: #062828;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+/* 查询中：显示转圈 */
+.primary-btn.loading .btn-spinner {
+  display: block;
+}
+
+/* 查询中：隐藏放大镜图标，避免与转圈叠加 */
+.primary-btn.loading .btn-label svg {
+  display: none;
+}
+
+/* 次按钮“换个例子”：描边风格，弱化视觉权重 */
+.ghost-btn {
+  flex: 0 0 auto;
+  gap: 5px;
+  padding: 0 11px;
+  border: 1px solid rgba(148, 163, 184, 0.17);
+  color: #a9bbd1;
+  background: rgba(148, 163, 184, 0.045);
+}
+
+/* 次按钮图标尺寸 */
+.ghost-btn svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* 悬停：文字提亮、底色加深 */
+.ghost-btn:hover {
+  color: var(--text);
+  border-color: var(--line-strong);
+  background: rgba(148, 163, 184, 0.1);
+}
+
+/* 表单底部说明文字 */
+.form-tip {
+  margin: 9px 1px 0;
+  color: #536780;
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+/* 站点搜索下拉：浮层、内部可滚动、毛玻璃背景 */
+.dropdown {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 6px);
+  right: 0;
+  left: 0;
+  display: none;
+  max-height: 246px;
+  overflow-y: auto;
+  padding: 5px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 12px;
+  background: rgba(8, 18, 31, 0.98);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  backdrop-filter: blur(18px);
+}
+
+/* 展开状态：显示下拉并播放入场动画（由 app.js 切换类名） */
+.field.dropdown-open .dropdown {
+  display: block;
+  animation: dropIn 0.14s ease both;
+}
+
+/* 下拉框滚动条：窄条样式 */
+.dropdown::-webkit-scrollbar {
+  width: 6px;
+}
+
+/* 滚动条滑块 */
+.dropdown::-webkit-scrollbar-thumb {
+  border-radius: 10px;
+  background: rgba(148, 163, 184, 0.25);
+}
+
+/* 下拉选项：序号 + 站名 + 线路色点的整行按钮 */
+.combo-option {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 9px;
+  border: 0;
+  border-radius: 8px;
+  color: #b9c8da;
+  background: transparent;
+  text-align: left;
+  transition: 0.12s ease;
+}
+
+/* 鼠标悬停与键盘上下键高亮（.hl）共用同一样式 */
+.combo-option:hover,
+.combo-option.hl {
+  color: #f4f8ff;
+  background: rgba(56, 189, 248, 0.09);
+}
+
+/* 当前已选中的站点 */
+.combo-option.selected {
+  color: #eafffb;
+  background: rgba(45, 212, 191, 0.11);
+}
+
+/* 选项序号：使用等宽数字避免抖动 */
+.option-index {
+  width: 17px;
+  color: rgba(97, 116, 142, 0.7);
+  font-size: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 站名：超出宽度时显示省略号 */
+.option-name {
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 站点所属线路的色点容器，靠右排列 */
+.option-lines {
+  display: flex;
+  gap: 3px;
+  margin-left: auto;
+}
+
+/* 单个线路色点，具体颜色由 JS 内联写入 */
+.option-line {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+}
+
+/* 无匹配站点时的空提示 */
+.option-empty {
+  padding: 12px 10px;
+  color: var(--faint);
+  font-size: 11px;
+  text-align: center;
+}
+
+/* ------------------------------------------------------------------ */
+/* 查询结果                                                            */
+/* ------------------------------------------------------------------ */
+
+/* 结果区：占据侧边栏剩余高度并独立滚动 */
+.results {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px 16px 22px;
+  scrollbar-gutter: stable;
+}
+
+/* 结果区滚动条 */
+.results::-webkit-scrollbar {
+  width: 5px;
+}
+
+/* 结果区滚动条滑块 */
+.results::-webkit-scrollbar-thumb {
+  border-radius: 10px;
+  background: rgba(148, 163, 184, 0.22);
+}
+
+/* 三方案对比标题行：左侧说明、右侧补充信息 */
+.compare-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 2px 7px;
+  color: #6f849c;
+  font-size: 9px;
+  letter-spacing: 0.03em;
+}
+
+/* 左侧标题：加粗提亮 */
+.compare-head span:first-child {
+  color: #a9bbcf;
+  font-weight: 600;
+}
+
+/* 右侧补充文字：进一步弱化 */
+.compare-head span:last-child {
+  color: #4f647c;
+}
+
+/* 三种方案卡片：三列等宽网格 */
+.compare {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  margin-bottom: 13px;
+}
+
+/* 方案卡片（最快 / 最少换乘 / 综合最优）：主色由 --mode 变量注入 */
+.mode-card {
+  position: relative;
+  overflow: hidden;
+  padding: 10px 9px 9px;
+  border: 1px solid rgba(148, 163, 184, 0.13);
+  border-radius: 12px;
+  color: var(--muted);
+  background: rgba(12, 24, 41, 0.66);
+  text-align: left;
+  transition: 0.18s ease;
+}
+
+/* 卡片底部指示条：默认隐藏，选中时展开 */
+.mode-card::after {
+  position: absolute;
+  right: 8px;
+  bottom: 0;
+  left: 8px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--mode);
+  opacity: 0;
+  transform: scaleX(0.3);
+  transition: 0.2s ease;
+  content: "";
+}
+
+/* 悬停：边框与底色微微提亮 */
+.mode-card:hover {
+  border-color: rgba(148, 163, 184, 0.26);
+  background: rgba(18, 34, 55, 0.75);
+}
+
+/* 当前方案：用方案主色做描边、渐变与阴影 */
+.mode-card.active {
+  border-color: color-mix(in srgb, var(--mode) 46%, transparent);
+  background:
+    linear-gradient(150deg, color-mix(in srgb, var(--mode) 11%, transparent), rgba(12, 24, 41, 0.72));
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--mode) 9%, transparent);
+}
+
+/* 当前方案：底部指示条完全展开 */
+.mode-card.active::after {
+  opacity: 1;
+  transform: scaleX(1);
+}
+
+/* 卡片第一行：色点 + 方案名 + 推荐标记 */
+.mode-topline {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 5px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* 方案色点，颜色随 --mode 变化 */
+.mode-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--mode);
+  box-shadow: 0 0 7px color-mix(in srgb, var(--mode) 65%, transparent);
+}
+
+/* “推荐”角标 */
+.mode-recommend {
+  margin-left: auto;
+  padding: 1px 4px;
+  border: 1px solid rgba(251, 191, 36, 0.2);
+  border-radius: 4px;
+  color: #e7b64b;
+  font-size: 7px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+/* 选中卡片的标题文字提亮 */
+.mode-card.active .mode-topline {
+  color: #dce8f7;
+}
+
+/* 核心数值（总分钟数）：大字号 + 等宽数字 + 紧凑字距 */
+.mode-value {
+  color: #f2f7ff;
+  font-size: 24px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+}
+
+/* 数值后的单位小字 */
+.mode-value small {
+  margin-left: 2px;
+  color: var(--faint);
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+/* 卡片附加信息：换乘次数等 */
+.mode-meta {
+  margin-top: 3px;
+  color: #71849d;
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+/* 选中卡片的附加信息提亮 */
+.mode-card.active .mode-meta {
+  color: #9fb1c7;
+}
+
+/* 路线概览：总时长 + 标签徽章 */
+.route-overview {
+  padding: 5px 2px 0;
+}
+
+/* 总时长与徽章行：底部对齐 */
+.summary-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+/* 总时长数值组 */
+.summary-time {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  color: #f4f9ff;
+}
+
+/* 总时长数字：全页最大字号，作为视觉焦点 */
+.summary-time b {
+  font-size: 46px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.055em;
+  line-height: 0.96;
+}
+
+/* 单位“分钟” */
+.summary-time span {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+/* 徽章组：允许换行 */
+.summary-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding-bottom: 5px;
+}
+
+/* 通用信息胶囊：换乘次数、总站数等 */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 7px;
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  border-radius: 999px;
+  color: #9db0c7;
+  background: rgba(148, 163, 184, 0.045);
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+/* 直达：绿色胶囊 */
+.pill.direct {
+  border-color: rgba(52, 211, 153, 0.2);
+  color: #6ee7b7;
+  background: rgba(52, 211, 153, 0.07);
+}
+
+/* 需要换乘：琥珀色胶囊 */
+.pill.transfer-pill {
+  border-color: rgba(251, 191, 36, 0.17);
+  color: #eec369;
+  background: rgba(251, 191, 36, 0.06);
+}
+
+/* 时间构成明细：行驶 / 候车 / 换乘 */
+.breakdown {
+  margin: 7px 0 0;
+  color: var(--faint);
+  font-size: 9px;
+  letter-spacing: 0.01em;
+}
+
+/* 方案说明：左侧主色条 + 说明文字 */
+.mode-note {
+  margin: 10px 0 12px;
+  padding: 6px 0 6px 9px;
+  border-left: 2px solid color-mix(in srgb, var(--mode) 60%, transparent);
+  color: #8296ae;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+/* 行程明细容器：起点 → 各乘车段 → 终点 */
+.journey {
+  position: relative;
+}
+
+/* 起点 / 终点行：圆点 + 站名 */
+.end-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 3px 2px;
+}
+
+/* 起终点圆点：外壳描边 + 发光，颜色取自 currentColor */
+.end-dot {
+  position: relative;
+  display: block;
+  flex: 0 0 auto;
+  width: 10px;
+  height: 10px;
+  border: 2px solid #0b1524;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px currentColor, 0 0 12px currentColor;
+}
+
+/* 起点圆点：绿色 */
+.end-dot.from {
+  color: var(--green);
+  background: var(--green);
+}
+
+/* 终点圆点：珊瑚红 */
+.end-dot.to {
+  color: var(--coral);
+  background: var(--coral);
+}
+
+/* 站点名称 */
+.end-name {
+  color: #e4edf8;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* 站点次要信息（所属线路等） */
+.end-sub {
+  margin-top: 1px;
+  color: var(--faint);
+  font-size: 9px;
+}
+
+/* 乘车段卡片：左侧 3px 主色边条，颜色由 --lc 注入 */
+.leg-card {
+  margin: 7px 0 7px 4px;
+  padding: 9px 11px 10px;
+  border: 1px solid rgba(148, 163, 184, 0.11);
+  border-left: 3px solid var(--lc);
+  border-radius: 3px 11px 11px 3px;
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--lc) 5%, transparent), rgba(10, 20, 35, 0.56) 36%);
+}
+
+/* 乘车段标题行：线路徽章 + 乘坐站数 + 耗时 */
+.leg-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+/* 线路徽章（如“3路”），颜色随 --lc */
+.line-badge {
+  flex: 0 0 auto;
+  padding: 2px 6px;
+  border: 1px solid color-mix(in srgb, var(--lc) 26%, transparent);
+  border-radius: 5px;
+  color: var(--lc);
+  background: color-mix(in srgb, var(--lc) 10%, transparent);
+  font-size: 9px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+
+/* 乘坐站数说明：超长省略 */
+.leg-count {
+  overflow: hidden;
+  color: #8498b0;
+  font-size: 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 该段耗时：靠右显示 */
+.leg-minutes {
+  margin-left: auto;
+  color: #dbe6f3;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* 线路途经路径摘要：单行省略 */
+.leg-path {
+  margin-top: 5px;
+  overflow: hidden;
+  color: #5f738c;
+  font-size: 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 途经站点列表：默认限制高度，可展开 */
+.stop-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 5px;
+  max-height: 51px;
+  overflow: hidden;
+  margin-top: 7px;
+  padding-top: 7px;
+  border-top: 1px dashed rgba(148, 163, 184, 0.1);
+  color: #93a6bd;
+  font-size: 10px;
+  line-height: 1.7;
+  transition: max-height 0.24s ease;
+}
+
+/* 展开后取消高度限制（max-height 过渡产生展开动画） */
+.stop-list.expanded {
+  max-height: 2000px;
+}
+
+/* 单个途经站名 */
+.stop-item {
+  white-space: nowrap;
+}
+
+/* 上车 / 换乘站点高亮 */
+.stop-item.boarding {
+  color: #dce8f5;
+  font-weight: 500;
+}
+
+/* 站与站之间的箭头 */
+.stop-arrow {
+  color: #43556b;
+  font-size: 8px;
+}
+
+/* “展开 / 收起站点”按钮 */
+.stop-toggle {
+  margin: 4px 0 0;
+  padding: 0;
+  border: 0;
+  color: #69bfd8;
+  background: transparent;
+  font-size: 9px;
+}
+
+/* 展开按钮悬停 */
+.stop-toggle:hover {
+  color: #9ce6f7;
+}
+
+/* 换乘提示行：虚线分隔，说明在哪站换乘哪条线 */
+.transfer-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 7px 0 7px 4px;
+  padding: 5px 9px;
+  border-left: 2px dashed rgba(148, 163, 184, 0.2);
+  color: #7589a2;
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+/* 换乘站点名加粗 */
+.transfer-row b {
+  color: #becfdf;
+  font-weight: 600;
+}
+
+/* 换乘图标 */
+.transfer-icon {
+  color: var(--accent);
+  font-size: 11px;
+}
+
+/* 结果底部算法说明 / 免责文字 */
+.result-foot {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(148, 163, 184, 0.08);
+  color: #4f6279;
+  font-size: 8px;
+  line-height: 1.7;
+}
+
+/* 空状态：尚未查询或查询无结果时的引导面板 */
+/* 空状态容器：纵向居中排列 */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 34px 14px 18px;
+  text-align: center;
+  animation: fadeUp 0.35s ease both;
+}
+
+/* 空状态图标：圆角方块 + 青色光斑 */
+.empty-icon {
+  display: grid;
+  width: 60px;
+  height: 60px;
+  place-items: center;
+  margin-bottom: 15px;
+  border: 1px solid rgba(45, 212, 191, 0.16);
+  border-radius: 19px;
+  color: var(--accent);
+  background:
+    radial-gradient(circle at 30% 20%, rgba(45, 212, 191, 0.13), transparent 65%),
+    rgba(12, 29, 43, 0.7);
+  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.18);
+}
+
+/* 空状态图标尺寸 */
+.empty-icon svg {
+  width: 30px;
+  height: 30px;
+}
+
+/* 空状态标题 */
+.empty-state h2 {
+  margin: 0 0 7px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* 空状态说明文字 */
+.empty-state p {
+  max-width: 300px;
+  margin: 0;
+  color: #72869e;
+  font-size: 10px;
+  line-height: 1.8;
+}
+
+/* 推荐站点快捷标签容器 */
+.empty-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+  margin-top: 16px;
+}
+
+/* 单个推荐站点标签 */
+.empty-chip {
+  padding: 4px 8px;
+  border: 1px solid rgba(148, 163, 184, 0.12);
+  border-radius: 999px;
+  color: #8499b0;
+  background: rgba(148, 163, 184, 0.04);
+  font-size: 9px;
+}
+
+/* 请求失败状态 */
+.error-state {
+  padding: 30px 15px;
+  text-align: center;
+}
+
+/* 失败原因文字 */
+.error-state p {
+  color: #d7a5ac;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+/* 重试按钮：珊瑚色描边 */
+.retry-btn {
+  margin-top: 12px;
+  padding: 7px 14px;
+  border: 1px solid rgba(251, 113, 133, 0.28);
+  border-radius: 8px;
+  color: #fecdd3;
+  background: rgba(251, 113, 133, 0.08);
+  font-size: 10px;
+}
+
+/* 骨架屏容器：加载中的占位 */
+.skeleton-wrap {
+  padding-top: 6px;
+}
+
+/* 骨架块：渐变高光横扫动画 */
+.skeleton {
+  border-radius: 10px;
+  background: linear-gradient(90deg, rgba(148, 163, 184, 0.05) 25%, rgba(148, 163, 184, 0.12) 45%, rgba(148, 163, 184, 0.05) 65%);
+  background-size: 220% 100%;
+  animation: shimmer 1.5s infinite linear;
+}
+
+/* 卡片形占位 */
+.skeleton-card {
+  height: 74px;
+  margin-bottom: 14px;
+}
+
+/* 文本行占位 */
+.skeleton-line {
+  height: 12px;
+  margin: 10px 0;
+}
+
+/* 短文本行占位 */
+.skeleton-line.short {
+  width: 62%;
+}
+
+/* 侧边栏底部：站点数 / 线路数 / 候车时间 统计栏 */
+/* 统计栏：横向排列，顶部细分隔线 */
+.sidebar-foot {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 20px 12px;
+  border-top: 1px solid rgba(148, 163, 184, 0.08);
+  color: #566a83;
+  font-size: 9px;
+  letter-spacing: 0.02em;
+}
+
+/* 统计数值：等宽数字 + 提亮 */
+.sidebar-foot b {
+  color: #a7b9cc;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 统计项之间的竖向分隔线 */
+.foot-sep {
+  width: 1px;
+  height: 9px;
+  background: rgba(148, 163, 184, 0.14);
+}
+
+/* ------------------------------------------------------------------ */
+/* 地图                                                                */
+/* ------------------------------------------------------------------ */
+
+/* 地图区：深色底 + 两处彩色光晕，营造城市夜景氛围 */
+.map-shell {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(1100px 700px at 72% 20%, rgba(22, 94, 132, 0.16), transparent 62%),
+    radial-gradient(900px 620px at 18% 88%, rgba(87, 47, 145, 0.13), transparent 65%),
+    #060b14;
+}
+
+/* 地图背景：网格点阵（伪元素叠加，不拦截鼠标事件） */
+.map-shell::before {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  background-image: radial-gradient(circle, rgba(120, 150, 190, 0.15) 1px, transparent 1.2px);
+  background-size: 24px 24px;
+  opacity: 0.45;
+  pointer-events: none;
+  content: "";
+}
+
+/* 四周暗角渐晕，突出中心线网 */
+.map-shell::after {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 36%, rgba(3, 7, 14, 0.66) 100%);
+  pointer-events: none;
+  content: "";
+}
+
+/* 线网画布：铺满地图区，可拖拽缩放；touch-action:none 禁用浏览器手势 */
+#mapCanvas {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+
+/* 拖拽中切换为“抓紧”光标 */
+#mapCanvas.grabbing {
+  cursor: grabbing;
+}
+
+/* 地图顶部工具条：左侧状态徽章、右侧控制按钮；容器本身不拦截事件 */
+.map-top {
+  position: absolute;
+  z-index: 5;
+  top: 18px;
+  right: 20px;
+  left: 20px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  pointer-events: none;
+}
+
+/* 状态徽章：半透明毛玻璃胶囊 */
+.map-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 0 13px;
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  border-radius: 999px;
+  color: #c7d6e7;
+  background: rgba(8, 17, 29, 0.72);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
+  font-size: 10px;
+  letter-spacing: 0.02em;
+  backdrop-filter: blur(15px);
+  pointer-events: auto;
+}
+
+/* 徽章上的呼吸圆点（脉冲扩散动画） */
+.pulse-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 0 rgba(45, 212, 191, 0.5);
+  animation: pulse 2.3s infinite;
+}
+
+/* 徽章内分隔符 */
+.badge-sep {
+  color: #3f536b;
+}
+
+/* 徽章后半段弱化文字 */
+.badge-muted {
+  color: #647990;
+}
+
+/* 地图控制按钮组：毛玻璃容器，内部横向排列 */
+.map-controls {
+  display: flex;
+  gap: 3px;
+  padding: 4px;
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  border-radius: 12px;
+  background: rgba(8, 17, 29, 0.74);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.2);
+  backdrop-filter: blur(15px);
+  pointer-events: auto;
+}
+
+/* 单个控制按钮（放大 / 缩小 / 全览 / 站名开关） */
+.map-controls button {
+  display: grid;
+  width: 31px;
+  height: 31px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: #7f93aa;
+  background: transparent;
+  transition: 0.15s ease;
+}
+
+/* 控制按钮内图标尺寸 */
+.map-controls button svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* 控制按钮悬停反馈 */
+.map-controls button:hover {
+  color: #e5eef9;
+  background: rgba(148, 163, 184, 0.1);
+}
+
+/* 文字型按钮（Aa 站名开关） */
+.map-controls .text-btn {
+  font-size: 11px;
+  font-weight: 650;
+}
+
+/* 站名开关开启状态：青色高亮 */
+.map-controls .text-btn.on {
+  color: #78e8d8;
+  border-color: rgba(45, 212, 191, 0.19);
+  background: rgba(45, 212, 191, 0.08);
+}
+
+/* 地图操作提示：左上角小字，不拦截事件 */
+.map-hint {
+  position: absolute;
+  z-index: 3;
+  top: 64px;
+  left: 22px;
+  color: #536981;
+  font-size: 9px;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8);
+}
+
+/* 图例容器：贴底悬浮的毛玻璃条 */
+.map-legend-wrap {
+  position: absolute;
+  z-index: 4;
+  right: 16px;
+  bottom: 14px;
+  left: 16px;
+  padding: 7px 8px;
+  border: 1px solid rgba(148, 163, 184, 0.12);
+  border-radius: 13px;
+  background: linear-gradient(180deg, rgba(7, 15, 27, 0.6), rgba(7, 15, 27, 0.88));
+  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.22);
+  backdrop-filter: blur(16px);
+}
+
+/* 图例内容：横向排列，可横向滚动但隐藏滚动条 */
+.map-legend {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  overflow-x: auto;
+  padding: 1px;
+  scrollbar-width: none;
+}
+
+/* 隐藏图例的横向滚动条 */
+.map-legend::-webkit-scrollbar {
+  display: none;
+}
+
+/* 图例标题（线路） */
+.legend-title {
+  flex: 0 0 auto;
+  margin-right: 3px;
+  padding: 0 5px;
+  color: #4f647d;
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+/* 单个图例项：色条 + 线路名 */
+.legend-item {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  color: #8fa3bb;
+  font-size: 9px;
+  white-space: nowrap;
+  transition: 0.15s ease;
+}
+
+/* 图例项悬停（可与地图高亮联动） */
+.legend-item:hover {
+  color: #dfeaf7;
+  background: rgba(148, 163, 184, 0.08);
+}
+
+/* 图例色条：颜色由 --c 注入 */
+.legend-dot {
+  display: block;
+  width: 8px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--c);
+  box-shadow: 0 0 7px color-mix(in srgb, var(--c) 45%, transparent);
+}
+
+/* 枢纽站点图例：用左侧分割线与线路图例分组 */
+.legend-hub {
+  margin-left: 2px;
+  padding-left: 8px;
+  border-left: 1px solid rgba(148, 163, 184, 0.12);
+}
+
+/* 枢纽站点：空心圆示意 */
+.hub-dot {
+  display: block;
+  width: 7px;
+  height: 7px;
+  border: 1.2px solid rgba(203, 219, 238, 0.72);
+  border-radius: 50%;
+  background: #081321;
+}
+
+/* 地图右下角说明文字（如“虚构路网”） */
+.map-footer-note {
+  position: absolute;
+  z-index: 3;
+  right: 23px;
+  bottom: 58px;
+  color: #40546b;
+  font-size: 8px;
+  letter-spacing: 0.06em;
+  pointer-events: none;
+}
+
+/* 线网加载遮罩：覆盖整张地图，淡出后隐藏 */
+.map-loading {
+  position: absolute;
+  z-index: 9;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: #8da3ba;
+  background: rgba(4, 9, 17, 0.68);
+  font-size: 11px;
+  backdrop-filter: blur(2px);
+  transition: opacity 0.3s ease, visibility 0.3s;
+}
+
+/* 加载完成后淡出 */
+.map-loading.hidden {
+  visibility: hidden;
+  opacity: 0;
+}
+
+/* 加载转圈 */
+.loader {
+  width: 17px;
+  height: 17px;
+  border: 2px solid rgba(45, 212, 191, 0.16);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+/* 站点悬浮提示卡 */
+/* 提示卡：默认隐藏，位置由 JS 跟随鼠标设置 */
+.station-tooltip {
+  position: absolute;
+  z-index: 12;
+  display: none;
+  min-width: 120px;
+  max-width: 230px;
+  padding: 9px 11px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 10px;
+  background: rgba(7, 16, 28, 0.96);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  backdrop-filter: blur(14px);
+}
+
+/* 显示提示卡并播放入场动画 */
+.station-tooltip.show {
+  display: block;
+  animation: tooltipIn 0.12s ease both;
+}
+
+/* 提示卡内站名 */
+.tooltip-name {
+  color: #f1f6fd;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* 提示卡辅助信息（如枢纽标记） */
+.tooltip-meta {
+  margin-top: 3px;
+  color: #687d96;
+  font-size: 8px;
+  letter-spacing: 0.04em;
+}
+
+/* 提示卡内线路标签容器 */
+.tooltip-lines {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 7px;
+}
+
+/* 单个线路标签，颜色由 --c 注入 */
+.tooltip-line {
+  padding: 1px 5px;
+  border-radius: 4px;
+  color: var(--c);
+  background: color-mix(in srgb, var(--c) 12%, transparent);
+  font-size: 8px;
+  font-weight: 600;
+}
+
+/* 轻提示条：底部居中胶囊，默认透明并下移 */
+.toast {
+  position: absolute;
+  z-index: 20;
+  bottom: 78px;
+  left: 50%;
+  max-width: 80%;
+  padding: 9px 15px;
+  border: 1px solid rgba(45, 212, 191, 0.22);
+  border-radius: 999px;
+  color: #c9f7ef;
+  background: rgba(7, 20, 30, 0.94);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.4);
+  font-size: 10px;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 8px);
+  transition: 0.2s ease;
+  white-space: nowrap;
+}
+
+/* 显示：淡入并复位位移 */
+.toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* 错误提示配色 */
+.toast.error {
+  border-color: rgba(251, 113, 133, 0.28);
+  color: #fecdd3;
+}
+
+/* ------------------------------------------------------------------ */
+/* 原理弹层                                                            */
+/* ------------------------------------------------------------------ */
+
+/* 弹窗遮罩：全屏固定、内容居中、毛玻璃模糊 + 淡入 */
+.modal-backdrop {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(2, 7, 14, 0.72);
+  backdrop-filter: blur(7px);
+  animation: fadeIn 0.18s ease both;
+}
+
+/* 带 hidden 属性时彻底不渲染（覆盖 display:grid） */
+.modal-backdrop[hidden] {
+  display: none;
+}
+
+/* 弹窗面板：限宽 600px、最高 85vh，内容超出时内部滚动 */
+.modal {
+  width: min(600px, 100%);
+  max-height: 85vh;
+  overflow-y: auto;
+  padding: 22px 24px 24px;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 20px;
+  background:
+    radial-gradient(600px 260px at 10% 0%, rgba(45, 212, 191, 0.08), transparent 65%),
+    linear-gradient(160deg, #0c1a2c, #08111e);
+  box-shadow: 0 40px 100px rgba(0, 0, 0, 0.6);
+  animation: modalIn 0.22s ease both;
+}
+
+/* 弹窗内部滚动条 */
+.modal::-webkit-scrollbar {
+  width: 6px;
+}
+
+/* 弹窗滚动条滑块 */
+.modal::-webkit-scrollbar-thumb {
+  border-radius: 10px;
+  background: rgba(148, 163, 184, 0.2);
+}
+
+/* 弹窗标题栏：标题在左、关闭按钮在右 */
+.modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 15px;
+}
+
+/* 弹窗主标题 */
+.modal-head h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+
+/* 弹窗副标题 */
+.modal-head p {
+  margin: 5px 0 0;
+  color: var(--faint);
+  font-size: 10px;
+}
+
+/* 弹窗右上角关闭按钮：尺寸比普通图标按钮略小 */
+.modal-head .icon-btn {
+  width: 28px;
+  height: 28px;
+  font-size: 18px;
+  line-height: 1;
+}
+
+/* 章节标题：编号标签 + 标题文字 */
+.modal-body h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 21px 0 8px;
+  color: #dbe7f5;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* 章节编号 01 / 02 / 03 标签 */
+.modal-body h3 span {
+  padding: 2px 5px;
+  border: 1px solid rgba(45, 212, 191, 0.16);
+  border-radius: 4px;
+  color: #5ec9bd;
+  font-size: 8px;
+  letter-spacing: 0.05em;
+}
+
+/* 正文段落：较大行高保证阅读舒适 */
+.modal-body p {
+  margin: 0;
+  color: #8da1b8;
+  font-size: 11px;
+  line-height: 1.85;
+}
+
+/* 正文内的重点词强调 */
+.modal-body p strong,
+.modal-body p b {
+  color: #d5e3f2;
+  font-weight: 600;
+}
+
+/* 公式块：等宽字体、虚线框、居中展示 */
+.formula {
+  margin: 10px 0;
+  padding: 10px 12px;
+  border: 1px dashed rgba(45, 212, 191, 0.3);
+  border-radius: 9px;
+  color: #82ebd9;
+  background: rgba(45, 212, 191, 0.06);
+  font-family: "Cascadia Code", Consolas, monospace;
+  font-size: 12px;
+  text-align: center;
+}
+
+/* 三种查询模式的说明表 */
+.mode-explain {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  overflow: hidden;
+  border: 1px solid rgba(148, 163, 184, 0.1);
+  border-radius: 10px;
+  background: rgba(148, 163, 184, 0.02);
+}
+
+/* 单行说明：色点 / 模式名 / 解释 三列网格 */
+.mode-explain div {
+  display: grid;
+  grid-template-columns: 9px 58px 1fr;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.07);
+}
+
+/* 最后一行去掉分隔线 */
+.mode-explain div:last-child {
+  border-bottom: 0;
+}
+
+/* 模式色点，颜色由内联 style 指定 */
+.mode-explain i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+/* 模式名称 */
+.mode-explain b {
+  color: #cfdeee;
+  font-size: 10px;
+}
+
+/* 模式说明文字 */
+.mode-explain span {
+  color: #7f93aa;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+/* 数据结构清单：去掉默认列表样式，改用网格对齐 */
+.ds-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: hidden;
+  border: 1px solid rgba(148, 163, 184, 0.1);
+  border-radius: 10px;
+}
+
+/* 单条：名称 / 用途 两列网格 */
+.ds-list li {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  gap: 10px;
+  padding: 8px 10px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.07);
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+/* 最后一条去掉分隔线 */
+.ds-list li:last-child {
+  border-bottom: 0;
+}
+
+/* 数据结构名称 */
+.ds-list b {
+  color: #c6d8e9;
+  font-weight: 550;
+}
+
+/* 数据结构用途说明 */
+.ds-list span {
+  color: #71869e;
+}
+
+/* 技术栈说明行：顶部细线分隔 */
+.tech-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 20px;
+  padding-top: 13px;
+  border-top: 1px solid rgba(148, 163, 184, 0.1);
+  color: #8094ab;
+  font-size: 9px;
+  letter-spacing: 0.02em;
+}
+
+/* 技术栈之间的分隔点 */
+.tech-line span {
+  color: #485d74;
+}
+
+/* ------------------------------------------------------------------ */
+/* 动画 & 响应式                                                        */
+/* ------------------------------------------------------------------ */
+
+/* 旋转：加载转圈 */
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* 闪烁：LIVE 圆点呼吸效果 */
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+/* 脉冲：向外扩散的光圈 */
+@keyframes pulse {
+  0% { box-shadow: 0 0 0 0 rgba(45, 212, 191, 0.5); }
+  70% { box-shadow: 0 0 0 7px rgba(45, 212, 191, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(45, 212, 191, 0); }
+}
+
+/* 骨架屏：高光从左向右横扫 */
+@keyframes shimmer {
+  to { background-position: -120% 0; }
+}
+
+/* 淡入 */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* 上浮淡入：空状态入场 */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* 下拉框入场 */
+@keyframes dropIn {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* 悬浮提示入场 */
+@keyframes tooltipIn {
+  from { opacity: 0; transform: translateY(-2px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* 弹窗入场：上浮 + 轻微缩放 */
+@keyframes modalIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* 1366×768 / 普通笔记本：压缩纵向留白，让完整路线尽量一屏展示 */
+@media (max-height: 850px) and (min-width: 901px) {
+  /* 品牌区：压缩上下留白与 Logo 尺寸 */
+  .brand {
+    padding: 13px 18px 10px;
+  }
+
+  .brand-mark {
+    width: 39px;
+    height: 39px;
+  }
+
+  .brand-copy h1 {
+    font-size: 16px;
+  }
+
+  /* 查询表单：收紧内边距，降低卡片高度 */
+  .search-card {
+    margin: 0 14px;
+    padding: 12px 13px 10px;
+  }
+
+  .card-heading {
+    margin-bottom: 8px;
+  }
+
+  .field {
+    padding: 7px 48px 7px 11px;
+  }
+
+  .input-shell input {
+    height: 21px;
+    font-size: 13px;
+  }
+
+  .clear-input {
+    top: 22px;
+  }
+
+  .form-actions {
+    margin-top: 8px;
+  }
+
+  .primary-btn,
+  .ghost-btn {
+    height: 38px;
+  }
+
+  .form-tip {
+    margin-top: 7px;
+  }
+
+  /* 结果区：减小上下内边距，为路线腾出高度 */
+  .results {
+    padding: 11px 14px 18px;
+  }
+
+  .compare-head {
+    margin-bottom: 6px;
+  }
+
+  .mode-card {
+    padding: 8px 8px 7px;
+  }
+
+  .mode-value {
+    font-size: 21px;
+  }
+
+  .summary-time b {
+    font-size: 38px;
+  }
+
+  .summary-badges {
+    padding-bottom: 2px;
+  }
+
+  .mode-note {
+    margin: 8px 0 9px;
+  }
+
+  .end-row {
+    padding: 2px;
+  }
+
+  .leg-card {
+    margin: 6px 0 6px 4px;
+    padding: 8px 10px;
+  }
+
+  .stop-list {
+    max-height: 44px;
+    margin-top: 6px;
+    padding-top: 6px;
+  }
+
+  .transfer-row {
+    margin: 6px 0 6px 4px;
+    padding: 4px 9px;
+  }
+
+  .result-foot {
+    margin-top: 9px;
+    padding-top: 8px;
+  }
+
+  /* 统计栏：缩小上下留白 */
+  .sidebar-foot {
+    padding: 8px 18px 9px;
+  }
+}
+
+/* 窄屏（≤1180px）：收紧侧边栏宽度与卡片字号 */
+@media (max-width: 1180px) {
+  :root {
+    --sidebar-w: 395px;
+  }
+
+  .mode-value {
+    font-size: 22px;
+  }
+
+  .ghost-btn {
+    padding: 0 9px;
+  }
+}
+
+/* 移动端 / 窄窗口（≤900px）：侧边栏与地图改为上下堆叠，页面允许滚动 */
+@media (max-width: 900px) {
+  body {
+    overflow: auto;
+  }
+
+  .app {
+    display: flex;
+    height: auto;
+    min-height: 100vh;
+    flex-direction: column;
+  }
+
+  .sidebar {
+    width: 100%;
+    min-height: 0;
+    border-right: 0;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+  }
+
+  .results {
+    max-height: none;
+    overflow: visible;
+  }
+
+  /* 移动端：地图固定高度，避免 Canvas 占满整屏 */
+  .map-shell {
+    height: 64vh;
+    min-height: 430px;
+  }
+
+  /* 移动端：隐藏鼠标专用提示文字 */
+  .map-hint,
+  .map-footer-note {
+    display: none;
+  }
+
+  .brand-copy h1 {
+    font-size: 16px;
+  }
+}
+
+/* 大屏（≥1600px）：加宽侧边栏，充分利用横向空间 */
+@media (min-width: 1600px) {
+  :root {
+    --sidebar-w: 456px;
+  }
+}
+
+/* 系统开启“减少动态效果”时，几乎关闭所有动画与过渡 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

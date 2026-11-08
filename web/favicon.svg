@@ -1,0 +1,21 @@
+<!--
+  站点图标（浏览器标签页与收藏夹使用）
+  构图：深色圆角底 + 横向虚线 + 青色折线 + 5 个站点圆点
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- 背景板：64×64、圆角 16 的深色方块，颜色与页面底色一致 -->
+  <rect width="64" height="64" rx="16" fill="#081321"/>
+  <!-- 折线主线路：从左下站点上行至中部，再下行到右下，青色描边与页面强调色一致 -->
+  <path d="M13 42C20 42 21 22 32 22C43 22 44 42 51 42" fill="none" stroke="#2DD4BF" stroke-width="4" stroke-linecap="round"/>
+  <!-- 横向虚线：表示贯穿全城的另一条线路，蓝色虚线以区分实体线 -->
+  <path d="M13 22H51" stroke="#38BDF8" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 7"/>
+  <!-- 左侧起点站：蓝色空心圆 -->
+  <circle cx="13" cy="22" r="4" fill="#081321" stroke="#38BDF8" stroke-width="3"/>
+  <!-- 中央换乘枢纽：琥珀色圆点，强调换乘位置 -->
+  <circle cx="32" cy="22" r="4" fill="#081321" stroke="#FBBF24" stroke-width="3"/>
+  <!-- 右侧终点站：蓝色空心圆 -->
+  <circle cx="51" cy="22" r="4" fill="#081321" stroke="#38BDF8" stroke-width="3"/>
+  <!-- 折线两端站点：青色圆点，与折线同色 -->
+  <circle cx="13" cy="42" r="4" fill="#081321" stroke="#2DD4BF" stroke-width="3"/>
+  <circle cx="51" cy="42" r="4" fill="#081321" stroke="#2DD4BF" stroke-width="3"/>
+</svg>
